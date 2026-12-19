@@ -1,0 +1,187 @@
+{
+  "name": "us-retail-sales",
+  "title": "US Retail Sales by Kind of Business, Monthly since 1992",
+  "description": "Online and mail-order shops took 17.5% of US retail sales in 2025, up from 2% in 1992, as Americans spent $8.35 trillion in shops, restaurants and bars. Monthly sales by kind of business since January 1992, seasonally adjusted and not, from the Census Bureau's Monthly Retail Trade Survey. Updated monthly.",
+  "licenses": [
+    {
+      "name": "US-PD",
+      "path": "https://www.usa.gov/government-works",
+      "title": "Public domain: a work of the US federal government"
+    }
+  ],
+  "sources": [
+    {
+      "title": "US Census Bureau, Monthly Retail Trade Survey, estimates of monthly retail and food services sales by kind of business, 1992-present",
+      "path": "https://www.census.gov/retail/mrts/www/mrtssales92-present.xlsx"
+    },
+    {
+      "title": "Monthly Retail Trade",
+      "path": "https://www.census.gov/retail/index.html"
+    }
+  ],
+  "upkeep": {
+    "mode": "living",
+    "refresh": "monthly",
+    "workflow": ".github/workflows/update.yml"
+  },
+  "status": "monitored",
+  "resources": [
+    {
+      "name": "retail-sales",
+      "path": "data/retail-sales.csv",
+      "title": "US monthly retail and food services sales by kind of business, millions of dollars, since 1992",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "primaryKey": [
+          "month",
+          "seasonally_adjusted",
+          "series"
+        ],
+        "fields": [
+          {
+            "name": "month",
+            "type": "yearmonth",
+            "description": "Month."
+          },
+          {
+            "name": "seasonally_adjusted",
+            "type": "string",
+            "description": "yes for seasonally adjusted figures (also adjusted for holiday and trading-day differences), no for unadjusted monthly sales."
+          },
+          {
+            "name": "series",
+            "type": "string",
+            "description": "Identifier for the series: the NAICS code, or for totals without one a short name."
+          },
+          {
+            "name": "naics_code",
+            "type": "string",
+            "description": "NAICS code(s) of the kind of business, as in the source; blank for totals and aggregates."
+          },
+          {
+            "name": "kind_of_business",
+            "type": "string",
+            "description": "Kind of business, as named by the Census Bureau (totals such as \"Retail and food services sales, total\" included)."
+          },
+          {
+            "name": "sales_usd_m",
+            "type": "number",
+            "description": "Sales, millions of current dollars, not adjusted for price changes; blank where suppressed or not available."
+          },
+          {
+            "name": "preliminary",
+            "type": "string",
+            "description": "yes for the latest month, a preliminary (advance) estimate that will be revised."
+          }
+        ]
+      }
+    }
+  ],
+  "views": [
+    {
+      "name": "online-share",
+      "title": "Online and mail-order shops took 17.5% of US retail sales in 2025, up from 2% in 1992",
+      "description": "Electronic shopping and mail-order houses as a share of US retail sales (excluding food services), per cent, by year, 1992 onward (unadjusted monthly sales summed; Census Bureau).",
+      "resources": [
+        "retail-sales"
+      ],
+      "specType": "vega-lite",
+      "spec": {
+        "width": "container",
+        "height": 320,
+        "transform": [
+          {
+            "calculate": "toString(datum.series)",
+            "as": "sid"
+          },
+          {
+            "filter": "datum.seasonally_adjusted == 'no' && (datum.sid == '4541' || datum.sid == 'retail-sales-total')"
+          },
+          {
+            "calculate": "utcyear(toDate(datum.month))",
+            "as": "yr"
+          },
+          {
+            "calculate": "datum.sid == '4541' ? toNumber(datum.sales_usd_m) : 0",
+            "as": "ecom"
+          },
+          {
+            "calculate": "datum.sid == '4541' ? 0 : toNumber(datum.sales_usd_m)",
+            "as": "tot"
+          },
+          {
+            "aggregate": [
+              {
+                "op": "sum",
+                "field": "ecom",
+                "as": "e"
+              },
+              {
+                "op": "sum",
+                "field": "tot",
+                "as": "t"
+              },
+              {
+                "op": "count",
+                "as": "n"
+              }
+            ],
+            "groupby": [
+              "yr"
+            ]
+          },
+          {
+            "filter": "datum.n == 24"
+          },
+          {
+            "calculate": "100 * datum.e / datum.t",
+            "as": "pct"
+          }
+        ],
+        "mark": {
+          "type": "bar",
+          "color": "#111827"
+        },
+        "encoding": {
+          "x": {
+            "field": "yr",
+            "type": "ordinal",
+            "axis": {
+              "title": null,
+              "values": [
+                1995,
+                2000,
+                2005,
+                2010,
+                2015,
+                2020,
+                2025
+              ],
+              "labelAngle": 0
+            }
+          },
+          "y": {
+            "field": "pct",
+            "type": "quantitative",
+            "axis": {
+              "title": "Share of retail sales (%)"
+            }
+          },
+          "tooltip": [
+            {
+              "field": "yr",
+              "title": "Year"
+            },
+            {
+              "field": "pct",
+              "type": "quantitative",
+              "format": ".1f",
+              "title": "% of retail sales"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
