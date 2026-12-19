@@ -72,7 +72,7 @@
           {
             "name": "preliminary",
             "type": "string",
-            "description": "yes for the latest month, a preliminary (advance) estimate that will be revised."
+            "description": "yes for the latest month, marked preliminary by the Census Bureau and revised later."
           }
         ]
       }
